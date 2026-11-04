@@ -4,3 +4,7 @@ uploads/
 .idea/
 *.wav
 *.mp3
+*.flac
+*.ogg
+*.aiff
+scratch/

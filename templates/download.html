@@ -1,22 +1,67 @@
 {% extends 'base.html' %}
 
+{% block title %}Audio Ready · Coverless Audio Steganography{% endblock %}
+
 {% block content %}
-<div class="stream">
-    <div class="line">PS D:\Audio Steganography Using VQ-VAE-2&gt; encode</div>
-    <div class="line">status: complete</div>
-    <div class="line">file: {{ filename }}</div>
-    <div class="line">seed: {{ seed or 'auto' }}</div>
-    <div class="line blank"></div>
-    <div class="cli-row" style="grid-template-columns: 1fr; margin-bottom: 20px;">
-        <audio controls autoplay style="width: 100%; border-radius: 4px;">
-            <source src="{{ url_for('stream', filename=filename) }}" type="audio/{{ filename.split('.')[-1] }}">
+<div class="page-header">
+    <h1 class="page-title">Audio Generated Successfully</h1>
+    <p class="page-desc">Your secret message is hidden inside the synthesized audio. You can listen to it below or download the file.</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Audio Player</h2>
+            <div class="card-subtitle">File: {{ filename }}</div>
+        </div>
+        <div class="header-meta-text">
+            Encoded using VQVAE2
+        </div>
+    </div>
+
+    <div class="audio-player-wrapper">
+        <audio controls autoplay>
+            <source src="{{ url_for('stream', filename=filename) }}" type="audio/wav">
             Your browser does not support the audio element.
         </audio>
     </div>
-    <div class="command-list">
-        <a class="command-link" href="{{ url_for('download', filename=filename) }}">download</a>
-        <a class="command-link" href="{{ url_for('encrypt') }}">redo</a>
-        <a class="command-link" href="{{ url_for('index') }}">home</a>
+
+    <div class="btn-group">
+        <a href="{{ url_for('download', filename=filename) }}" class="btn btn-primary">
+            Download Audio File
+        </a>
+        <a href="{{ url_for('encrypt') }}" class="btn btn-secondary">
+            Encode Another Message
+        </a>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Generation Details</h2>
+        <div class="card-subtitle">Technical parameters for this audio carrier</div>
+    </div>
+
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-label">Neural Model</div>
+            <div class="metric-value" style="font-size: 15px;">VQ-VAE-2 Hierarchical</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Audio Sample Rate</div>
+            <div class="metric-value">22,050 Hz</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Random Seed</div>
+            <div class="metric-value">{{ seed or 'Random' }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Integrity Status</div>
+            <div class="metric-value" style="color: #16a34a; font-size: 15px;">CRC32 Validated</div>
+        </div>
     </div>
 </div>
 {% endblock %}

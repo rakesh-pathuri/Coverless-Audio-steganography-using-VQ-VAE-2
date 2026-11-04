@@ -1,23 +1,36 @@
 {% extends 'base.html' %}
 
+{% block title %}Sign In · Coverless Audio Steganography{% endblock %}
+
 {% block content %}
-<div class="stream">
-    <div class="line">Copyright (C) Microsoft Corporation. All rights reserved.</div>
-    <div class="line blank"></div>
-    <div class="line">PS D:\Audio Steganography Using VQ-VAE-2&gt; access secure audio terminal</div>
-    <form method="post" class="cli-form">
-        <label class="cli-row">
-            <span class="prompt">username:</span>
-            <input class="cli-input" type="text" name="username" autocomplete="username" autofocus required>
-        </label>
-        <label class="cli-row">
-            <span class="prompt">password:</span>
-            <input class="cli-input" type="password" name="password" autocomplete="current-password" required>
-        </label>
-        <div class="cli-row">
-            <span class="prompt">command:</span>
-            <button class="cli-button" type="submit">login</button>
+<div style="max-width: 420px; margin: 40px auto 0;">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h1 class="card-title" style="font-size: 18px;">Sign In</h1>
+                <div class="card-subtitle">Access the VQ-VAE-2 audio steganography system</div>
+            </div>
         </div>
-    </form>
+
+        <form method="post" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-input" type="text" id="username" name="username" autocomplete="username" autofocus required value="operator">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-input" type="password" id="password" name="password" autocomplete="current-password" required value="terminal123">
+            </div>
+
+            <button class="btn btn-primary" type="submit" style="width: 100%; margin-top: 10px;">
+                Sign In
+            </button>
+        </form>
+
+        <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted); text-align: center;">
+            Default credentials: <code style="font-family: var(--font-mono); color: var(--text-secondary);">operator</code> / <code style="font-family: var(--font-mono); color: var(--text-secondary);">terminal123</code>
+        </div>
+    </div>
 </div>
 {% endblock %}

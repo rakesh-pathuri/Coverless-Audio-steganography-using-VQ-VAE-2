@@ -1,64 +1,178 @@
 {% extends 'base.html' %}
 
+{% block title %}Encode Message · Coverless Audio Steganography{% endblock %}
+
 {% block content %}
-<div class="stream">
-    <div class="line">PS D:\Audio Steganography Using VQ-VAE-2&gt; access secure audio terminal</div>
-    <form id="encryptForm" method="post" class="cli-form" onsubmit="showLoading()">
-        <label class="cli-row">
-            <span class="prompt">message:</span>
-            <textarea class="cli-textarea" id="message" name="message" maxlength="1200" required></textarea>
-            <span class="meta" id="charCount">0 / 1200</span>
-        </label>
-        <label class="cli-row">
-            <span class="prompt">instrument:</span>
-            <select class="cli-input" id="instrument" name="instrument">
-                <option value="piano">piano</option>
-                <option value="organ">organ</option>
-                <option value="bell">bell</option>
-                <option value="pluck">pluck</option>
-                <option value="pad" selected>pad</option>
-                <option value="synth">synth</option>
-            </select>
-        </label>
-        <label class="cli-row">
-            <span class="prompt">timbre:</span>
-            <select class="cli-input" id="timbre_mode" name="timbre_mode">
-                <option value="single" selected>single</option>
-                <option value="cycle">cycle</option>
-                <option value="random">random</option>
-            </select>
-        </label>
-        <label class="cli-row">
-            <span class="prompt">genre:</span>
-            <select class="cli-input" id="genre" name="genre">
-                <option value="pop" selected>pop</option>
-                <option value="jazz">jazz</option>
-                <option value="lofi">lofi</option>
-                <option value="classical">classical</option>
-            </select>
-        </label>
-        <label class="cli-row">
-            <span class="prompt">format:</span>
-            <select class="cli-input" id="output_format" name="output_format">
-                <option value="wav" selected>wav</option>
-                <option value="mp3">mp3</option>
-                <option value="flac">flac</option>
-                <option value="ogg">ogg</option>
-            </select>
-        </label>
-        <label class="cli-row">
-            <span class="prompt">seed (optional):</span>
-            <input class="cli-input" type="number" id="seed" name="seed">
-        </label>
-        <div class="cli-row">
-            <span class="prompt">command:</span>
-            <button class="cli-button" type="submit">run encode</button>
+<div class="page-header">
+    <h1 class="page-title">Generate Audio Carrier</h1>
+    <p class="page-desc">Enter your secret message below. The VQ-VAE-2 model will map your text into its codebook and
+        synthesize a unique audio track.</p>
+</div>
+
+<div class="card">
+    <form id="encryptForm" method="post" action="{{ url_for('encrypt') }}" onsubmit="showProcessing()">
+        <div class="form-group">
+            <label class="form-label" for="message">Secret Message</label>
+            <textarea class="form-textarea" id="message" name="message" maxlength="600"
+                placeholder="Type the secret message you want to hide in the audio..." required></textarea>
+            <div class="char-counter" id="charCount">0 / 600 characters</div>
+        </div>
+
+        <div class="form-row-2">
+            <div class="form-group">
+                <label class="form-label" for="genre">Music Style</label>
+                <select class="form-select" id="genre" name="genre">
+                    <option value="lofi" selected>Lo-Fi Chill (Rhodes &amp; Bass)</option>
+                    <option value="ambient">Ambient Space (Strings &amp; Pad)</option>
+                    <option value="classical">Neo-Classical (Acoustic Chords)</option>
+                    <option value="jazz">Soulful Seventh (Smooth Keys)</option>
+                </select>
+                <div class="form-label-desc">Sets the musical chord progression for the generated audio.</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="seed">Random Seed (Optional)</label>
+                <input class="form-input" type="number" id="seed" name="seed"
+                    placeholder="Leave empty for a random composition">
+                <div class="form-label-desc">Leave blank for a unique tune every time, or type a number to replay one.
+                </div>
+            </div>
+        </div>
+
+        <div class="form-row-2">
+            <div class="form-group">
+                <label class="form-label" for="duration">Audio Duration</label>
+                <select class="form-select" id="duration" name="duration">
+                    <option value="16" selected>16 Seconds (Full Musical Phrase)</option>
+                    <option value="20">20 Seconds (Extended Progression)</option>
+                    <option value="30">30 Seconds (Atmospheric Piece)</option>
+                    <option value="12">12 Seconds (Concise Carrier)</option>
+                </select>
+                <div class="form-label-desc">Generates a musical piece of selected duration.</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="output_format">Audio Format</label>
+                <select class="form-select" id="output_format" name="output_format">
+                    <option value="wav" selected>WAV (Lossless 24-bit PCM)</option>
+                    <option value="flac">FLAC (Lossless Compressed)</option>
+                    <option value="ogg">OGG Vorbis</option>
+                    <option value="mp3">MP3</option>
+                </select>
+                <div class="form-label-desc">Target audio container format.</div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" type="submit" id="submitBtn">Generate Audio</button>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
         </div>
     </form>
-    <div id="loading" hidden>
-        <div class="line">Initiating secure protocol...</div>
-        <div id="progress-container"></div>
-        <div class="line blink" id="cursor-line">_</div>
+
+    <div id="processingView" style="display: none; padding: 32px 16px; text-align: center;">
+        <div style="font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px;">Generating Audio
+            Carrier</div>
+        <div style="font-size: 13px; color: var(--text-muted); max-width: 480px; margin: 0 auto;">
+            Composing musical chords and running the VQ-VAE-2 neural decoder to synthesize your audio...
+        </div>
+    </div>
+</div>
+
+<div class="card flowchart-section">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Encoding Pipeline Flowchart</h2>
+            <div class="card-subtitle">Secret message to synthesized audio carrier (JETIR2503535)</div>
+        </div>
+    </div>
+
+    <div class="flowchart-svg-container">
+        <svg class="flowchart-svg" viewBox="0 0 440 535" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-enc-page" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                    orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#64748b" />
+                </marker>
+                <marker id="arrow-enc-page-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                    orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#16a34a" />
+                </marker>
+                <marker id="arrow-enc-page-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                    orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#dc2626" />
+                </marker>
+            </defs>
+
+            <!-- Node 1: Secret Message Input (Pill) -->
+            <rect x="110" y="16" width="220" height="42" rx="21" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.5" />
+            <text x="220" y="36" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a"
+                font-family="system-ui, sans-serif">Secret Message Input</text>
+            <text x="220" y="49" text-anchor="middle" font-size="10" fill="#64748b"
+                font-family="system-ui, sans-serif">User inputs secret text</text>
+
+            <!-- Arrow 1 -> 2 -->
+            <line x1="220" y1="58" x2="220" y2="90" stroke="#64748b" stroke-width="1.5"
+                marker-end="url(#arrow-enc-page)" />
+
+            <!-- Node 2: Frame Packet & CRC32 (Rect) -->
+            <rect x="95" y="90" width="250" height="50" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="220" y="112" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a"
+                font-family="system-ui, sans-serif">Frame Packet &amp; CRC32</text>
+            <text x="220" y="127" text-anchor="middle" font-size="10" fill="#64748b"
+                font-family="system-ui, sans-serif">Append length header &amp; 32-bit checksum</text>
+
+            <!-- Arrow 2 -> 3 -->
+            <line x1="220" y1="140" x2="220" y2="172" stroke="#64748b" stroke-width="1.5"
+                marker-end="url(#arrow-enc-page)" />
+
+            <!-- Node 3: Codebook Token Mapping (Rect) -->
+            <rect x="95" y="172" width="250" height="50" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="220" y="194" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a"
+                font-family="system-ui, sans-serif">Codebook Token Mapping</text>
+            <text x="220" y="209" text-anchor="middle" font-size="10" fill="#64748b"
+                font-family="system-ui, sans-serif">Map bits to bottom codebook tokens</text>
+
+            <!-- Arrow 3 -> 4 -->
+            <line x1="220" y1="222" x2="220" y2="254" stroke="#64748b" stroke-width="1.5"
+                marker-end="url(#arrow-enc-page)" />
+
+            <!-- Node 4: VQ-VAE-2 Synthesis (Rect) -->
+            <rect x="95" y="254" width="250" height="50" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="220" y="276" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a"
+                font-family="system-ui, sans-serif">VQ-VAE-2 Neural Synthesis</text>
+            <text x="220" y="291" text-anchor="middle" font-size="10" fill="#64748b"
+                font-family="system-ui, sans-serif">Neural decoder synthesizes audio waveform</text>
+
+            <!-- Arrow 4 -> 5 -->
+            <line x1="220" y1="304" x2="220" y2="336" stroke="#64748b" stroke-width="1.5"
+                marker-end="url(#arrow-enc-page)" />
+
+            <!-- Node 5: Valid Audio? (Diamond) -->
+            <polygon points="220,336 314,380 220,424 126,380" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" />
+            <text x="220" y="376" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af"
+                font-family="system-ui, sans-serif">Valid Audio Spectrum?</text>
+            <text x="220" y="391" text-anchor="middle" font-size="10" fill="#3b82f6"
+                font-family="system-ui, sans-serif">Acoustic spectrum check</text>
+
+            <!-- Branch YES (Down) -->
+            <line x1="220" y1="424" x2="220" y2="468" stroke="#16a34a" stroke-width="1.5"
+                marker-end="url(#arrow-enc-page-green)" />
+            <text x="228" y="448" font-size="10" font-weight="700" fill="#16a34a"
+                font-family="system-ui, sans-serif">YES</text>
+
+            <!-- Branch NO (Loop back to Synthesis) -->
+            <path d="M 314 380 L 385 380 L 385 279 L 348 279" fill="none" stroke="#dc2626" stroke-width="1.5"
+                marker-end="url(#arrow-enc-page-red)" />
+            <text x="320" y="372" font-size="10" font-weight="700" fill="#dc2626" font-family="system-ui, sans-serif">NO
+                (Regen)</text>
+
+            <!-- Node 6: Audio Carrier Generated (Pill) -->
+            <rect x="100" y="468" width="240" height="44" rx="22" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5" />
+            <text x="220" y="489" text-anchor="middle" font-size="12" font-weight="600" fill="#166534"
+                font-family="system-ui, sans-serif">Audio Carrier Generated</text>
+            <text x="220" y="503" text-anchor="middle" font-size="10" fill="#16a34a"
+                font-family="system-ui, sans-serif">Coverless file (.wav/.flac/.mp3) ready</text>
+        </svg>
     </div>
 </div>
 {% endblock %}
@@ -69,49 +183,12 @@
     const countEl = document.getElementById('charCount');
 
     messageEl.addEventListener('input', () => {
-        countEl.textContent = `${messageEl.value.length} / 1200`;
+        countEl.textContent = `${messageEl.value.length} / 600 characters`;
     });
 
-    function showLoading() {
-        document.getElementById('encryptForm').hidden = true;
-        document.getElementById('loading').hidden = false;
-        
-        const container = document.getElementById('progress-container');
-        const steps = [
-            "[+] Initializing VQ-VAE-2 latent space...",
-            "[+] Preparing psychoacoustic frequency masks...",
-            "[+] Synthesizing Lo-Fi drum transients...",
-            "[+] Generating lush pad progressions...",
-            "[+] Embedding secure message bits...",
-            "[+] Applying vinyl textures and low-pass filters...",
-            "[+] Finalizing high-quality audio mix..."
-        ];
-        
-        let i = 0;
-        function showNextStep() {
-            if (i < steps.length) {
-                const stepEl = document.createElement('div');
-                stepEl.className = 'line step-line';
-                stepEl.textContent = steps[i];
-                container.appendChild(stepEl);
-                i++;
-                
-                window.scrollTo(0, document.body.scrollHeight);
-                
-                // Random delay between 400ms and 1200ms for realistic terminal feel
-                setTimeout(showNextStep, Math.floor(Math.random() * 800) + 400);
-            } else {
-                const finalEl = document.createElement('div');
-                finalEl.className = 'line step-line';
-                finalEl.style.color = '#fff';
-                finalEl.textContent = "[*] Waiting for server response...";
-                container.appendChild(finalEl);
-                
-                window.scrollTo(0, document.body.scrollHeight);
-            }
-        }
-        
-        setTimeout(showNextStep, 500);
+    function showProcessing() {
+        document.getElementById('encryptForm').style.display = 'none';
+        document.getElementById('processingView').style.display = 'block';
     }
 </script>
 {% endblock %}

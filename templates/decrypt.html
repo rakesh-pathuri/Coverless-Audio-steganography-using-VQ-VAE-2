@@ -1,27 +1,121 @@
 {% extends 'base.html' %}
 
+{% block title %}Decode Audio · Coverless Audio Steganography{% endblock %}
+
 {% block content %}
-<div class="stream">
-    <div class="line">PS D:\Audio Steganography Using VQ-VAE-2&gt; decode</div>
-    <form id="decryptForm" action="{{ url_for('decrypt') }}" method="post" enctype="multipart/form-data" class="cli-form" onsubmit="showLoading()">
-        <label class="cli-row">
-            <span class="prompt">file:</span>
-            <input class="cli-input" type="file" id="file" name="file" accept=".wav" required>
-        </label>
-        <div class="cli-row">
-            <span class="prompt">command:</span>
-            <button class="cli-button" type="submit">run decode</button>
+<div class="page-header">
+    <h1 class="page-title">Extract Secret Message</h1>
+    <p class="page-desc">Upload a generated audio file. The VQ-VAE-2 neural encoder will read the codebook tokens and extract the secret text.</p>
+</div>
+
+<div class="card">
+    <form id="decryptForm" action="{{ url_for('decrypt') }}" method="post" enctype="multipart/form-data" onsubmit="showProcessing()">
+        <div class="form-group">
+            <label class="form-label" for="file">Select Audio File</label>
+            <input class="form-input" type="file" id="file" name="file" accept=".wav,.flac,.ogg,.mp3,.aiff" required>
+            <div class="form-label-desc">Supported formats: WAV, FLAC, OGG, MP3, and AIFF.</div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" type="submit" id="submitBtn">Extract Message</button>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
         </div>
     </form>
-    <div id="loading" class="line" hidden>processing...</div>
+
+    <div id="processingView" style="display: none; padding: 32px 16px; text-align: center;">
+        <div style="font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px;">Analyzing Audio File</div>
+        <div style="font-size: 13px; color: var(--text-muted); max-width: 480px; margin: 0 auto;">
+            Passing the audio through the VQ-VAE-2 neural encoder to read codebook tokens...
+        </div>
+    </div>
+</div>
+
+<div class="card flowchart-section">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Decoding Pipeline Flowchart</h2>
+            <div class="card-subtitle">Audio carrier to verified secret message (JETIR2503535)</div>
+        </div>
+    </div>
+
+    <div class="flowchart-svg-container">
+        <svg class="flowchart-svg" viewBox="0 0 440 535" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-dec-page" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#64748b" />
+                </marker>
+                <marker id="arrow-dec-page-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#16a34a" />
+                </marker>
+                <marker id="arrow-dec-page-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#dc2626" />
+                </marker>
+            </defs>
+
+            <!-- Node 1: Audio Carrier Received (Pill) -->
+            <rect x="110" y="16" width="220" height="42" rx="21" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.5" />
+            <text x="220" y="36" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">Audio Carrier Received</text>
+            <text x="220" y="49" text-anchor="middle" font-size="10" fill="#64748b" font-family="system-ui, sans-serif">Upload WAV, FLAC, OGG, or MP3</text>
+
+            <!-- Arrow 1 -> 2 -->
+            <line x1="220" y1="58" x2="220" y2="90" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-dec-page)" />
+
+            <!-- Node 2: Waveform Normalization (Rect) -->
+            <rect x="95" y="90" width="250" height="50" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="220" y="112" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">Waveform Normalization</text>
+            <text x="220" y="127" text-anchor="middle" font-size="10" fill="#64748b" font-family="system-ui, sans-serif">Resample &amp; normalize to 22,050 Hz</text>
+
+            <!-- Arrow 2 -> 3 -->
+            <line x1="220" y1="140" x2="220" y2="172" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-dec-page)" />
+
+            <!-- Node 3: Convolutional Encoder (Rect) -->
+            <rect x="95" y="172" width="250" height="50" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="220" y="194" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">Convolutional Neural Encoder</text>
+            <text x="220" y="209" text-anchor="middle" font-size="10" fill="#64748b" font-family="system-ui, sans-serif">Extract continuous latent feature maps</text>
+
+            <!-- Arrow 3 -> 4 -->
+            <line x1="220" y1="222" x2="220" y2="254" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-dec-page)" />
+
+            <!-- Node 4: Vector Quantization (Rect) -->
+            <rect x="95" y="254" width="250" height="50" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="220" y="276" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">Vector Quantization</text>
+            <text x="220" y="291" text-anchor="middle" font-size="10" fill="#64748b" font-family="system-ui, sans-serif">Extract discrete codebook tokens &amp; bits</text>
+
+            <!-- Arrow 4 -> 5 -->
+            <line x1="220" y1="304" x2="220" y2="336" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-dec-page)" />
+
+            <!-- Node 5: CRC32 Valid? (Diamond) -->
+            <polygon points="220,336 314,380 220,424 126,380" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" />
+            <text x="220" y="376" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af" font-family="system-ui, sans-serif">CRC32 Valid Check?</text>
+            <text x="220" y="391" text-anchor="middle" font-size="10" fill="#3b82f6" font-family="system-ui, sans-serif">Integrity verification check</text>
+
+            <!-- Branch YES (Down) -->
+            <line x1="220" y1="424" x2="220" y2="468" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrow-dec-page-green)" />
+            <text x="228" y="448" font-size="10" font-weight="700" fill="#16a34a" font-family="system-ui, sans-serif">YES</text>
+
+            <!-- Branch NO (Left to Error) -->
+            <path d="M 126 380 L 68 380 L 68 468" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#arrow-dec-page-red)" />
+            <text x="82" y="372" font-size="10" font-weight="700" fill="#dc2626" font-family="system-ui, sans-serif">NO</text>
+
+            <!-- Node 6A: Secret Text Extracted (Pill) -->
+            <rect x="135" y="468" width="220" height="44" rx="22" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5" />
+            <text x="245" y="489" text-anchor="middle" font-size="12" font-weight="600" fill="#166534" font-family="system-ui, sans-serif">Secret Text Extracted</text>
+            <text x="245" y="503" text-anchor="middle" font-size="10" fill="#16a34a" font-family="system-ui, sans-serif">CRC32 Verified · BER = 0.00%</text>
+
+            <!-- Node 6B: Tamper Error (Pill) -->
+            <rect x="14" y="468" width="108" height="44" rx="22" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" />
+            <text x="68" y="489" text-anchor="middle" font-size="11" font-weight="600" fill="#991b1b" font-family="system-ui, sans-serif">Tamper Error</text>
+            <text x="68" y="503" text-anchor="middle" font-size="9" fill="#dc2626" font-family="system-ui, sans-serif">Checksum invalid</text>
+        </svg>
+    </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    function showLoading() {
-        document.getElementById('decryptForm').hidden = true;
-        document.getElementById('loading').hidden = false;
+    function showProcessing() {
+        document.getElementById('decryptForm').style.display = 'none';
+        document.getElementById('processingView').style.display = 'block';
     }
 </script>
 {% endblock %}

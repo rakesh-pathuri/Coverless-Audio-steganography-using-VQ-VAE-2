@@ -3,26 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Windows PowerShell{% endblock %}</title>
+    <title>{% block title %}Covert Acoustic Communication · Coverless Audio Steganography Using VQ-VAE-2{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
-    <main class="terminal-window">
-        <header class="terminal-header">Windows PowerShell</header>
-        <section class="terminal-screen">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="stream">
-                        {% for category, message in messages %}
-                            <div class="line {% if category == 'error' %}error{% endif %}">{{ message }}</div>
-                        {% endfor %}
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <a href="{{ url_for('index') }}" class="nav-title-group">
+                    <span class="nav-title">Covert Acoustic Communication</span>
+                    <span class="nav-subtitle">Implementation Of Coverless Audio Steganography Using VQ-VAE-2</span>
+                </a>
+            </div>
+            {% if session.get('authenticated') %}
+            <div class="nav-links">
+                <a class="nav-item {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Overview</a>
+                <a class="nav-item {% if request.endpoint == 'encrypt' %}active{% endif %}" href="{{ url_for('encrypt') }}">Encode</a>
+                <a class="nav-item {% if request.endpoint == 'decrypt' %}active{% endif %}" href="{{ url_for('decrypt') }}">Decode</a>
+                <a class="nav-item" href="{{ url_for('logout') }}">Sign Out</a>
+            </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {% if category == 'error' %}alert-error{% else %}alert-success{% endif %}">
+                        <span>{{ message }}</span>
                     </div>
-                {% endif %}
-            {% endwith %}
-            {% block content %}{% endblock %}
-        </section>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
     </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <span>Coverless Audio Steganography · JETIR Research Publication (JETIR2503535)</span>
+            <span>PyTorch 2.0+ · VQ-VAE-2 Discrete Codebooks · CRC32 Verified</span>
+        </div>
+    </footer>
+
     {% block scripts %}{% endblock %}
 </body>
 </html>

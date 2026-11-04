@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
 
+{% block title %}Internal Server Error · 500{% endblock %}
+
 {% block content %}
-<div class="stream">
-    <div class="line">PS D:\Audio Steganography Using VQ-VAE-2&gt; 500</div>
-    <div class="command-list">
-        <a class="command-link" href="{{ url_for('index') }}">home</a>
-    </div>
+<div class="card" style="max-width: 480px; margin: 40px auto; text-align: center; padding: 40px 24px;">
+    <h1 class="page-title">500 · Server Error</h1>
+    <p class="page-desc" style="margin: 0 auto 24px;">An internal error occurred while processing the request.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Return to Dashboard</a>
 </div>
 {% endblock %}

@@ -1,29 +1,50 @@
 {% extends 'base.html' %}
 
+{% block title %}Secret Message · Coverless Audio Steganography{% endblock %}
+
 {% block content %}
-<div class="stream">
-    <div class="line">PS D:\Audio Steganography Using VQ-VAE-2&gt; decode</div>
-    <div class="line">status: complete</div>
-    <div class="line blank"></div>
-    <pre id="message-text" class="output">{{ message }}</pre>
-    <div class="command-list">
-        <button id="copy-btn" class="cli-button" type="button" onclick="copyMessage()">copy</button>
-        <a class="command-link" href="{{ url_for('decrypt') }}">decode again</a>
-        <a class="command-link" href="{{ url_for('index') }}">home</a>
+<div class="page-header">
+    <h1 class="page-title">Secret Message Recovered</h1>
+    <p class="page-desc">The message was successfully decoded from the audio file and verified with CRC32 checksum.</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Decoded Text</h2>
+            <div class="card-subtitle">Length: {{ message|length }} characters</div>
+        </div>
+        <div class="header-meta-text">
+            Decoded using VQVAE2
+        </div>
+    </div>
+
+    <div class="payload-box" id="messageText">{{ message }}</div>
+
+    <div class="btn-group">
+        <button class="btn btn-primary" id="copyBtn" type="button" onclick="copyPayload()">
+            Copy Message
+        </button>
+        <a href="{{ url_for('decrypt') }}" class="btn btn-secondary">
+            Decode Another File
+        </a>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+            Back to Dashboard
+        </a>
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    function copyMessage() {
-        const messageText = document.getElementById('message-text').innerText;
-        navigator.clipboard.writeText(messageText).then(() => {
-            const button = document.getElementById('copy-btn');
-            const originalText = button.textContent;
-            button.textContent = 'copied';
+    function copyPayload() {
+        const text = document.getElementById('messageText').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('copyBtn');
+            const original = btn.textContent;
+            btn.textContent = 'Copied';
             setTimeout(() => {
-                button.textContent = originalText;
+                btn.textContent = original;
             }, 1800);
         });
     }

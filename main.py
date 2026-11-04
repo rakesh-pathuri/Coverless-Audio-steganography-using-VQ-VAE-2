@@ -22,7 +22,7 @@ from audio import ImprovedAudioSteganography
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
-ALLOWED_EXTENSIONS = {"wav", "mp3", "flac", "ogg"}
+ALLOWED_EXTENSIONS = {"wav", "mp3", "flac", "ogg", "aiff"}
 
 
 app = Flask(__name__)
@@ -104,6 +104,7 @@ def encrypt():
         genre = request.form.get("genre", "pop")
         output_format = request.form.get("output_format", "wav").lower()
         seed_raw = request.form.get("seed", "").strip()
+        duration_raw = request.form.get("duration", "16").strip()
 
         if output_format not in ALLOWED_EXTENSIONS:
             output_format = "wav"
@@ -119,6 +120,15 @@ def encrypt():
             return redirect(url_for("encrypt"))
 
         try:
+            duration = float(duration_raw) if duration_raw else 16.0
+            if duration < 6.0:
+                duration = 6.0
+            elif duration > 60.0:
+                duration = 60.0
+        except ValueError:
+            duration = 16.0
+
+        try:
             stego = ImprovedAudioSteganography()
 
             output_filename = f"hidden_message_{uuid.uuid4().hex}.{output_format}"
@@ -131,6 +141,7 @@ def encrypt():
                 timbre_mode=timbre_mode,
                 genre=genre,
                 seed=seed,
+                duration=duration,
             )
 
             platform_status = get_platform_status()
@@ -142,6 +153,7 @@ def encrypt():
                 download_url=download_url,
                 seed=stego.last_seed,
                 storage_provider=platform_status["storage_provider"],
+                metrics=getattr(stego, "last_metrics", {}),
             )
         except Exception as exc:
             flash(f"Audio generation failed: {exc}", "error")
