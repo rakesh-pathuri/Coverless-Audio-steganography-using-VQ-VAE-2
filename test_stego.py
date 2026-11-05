@@ -112,9 +112,9 @@ class TestVQVAE2Steganography(unittest.TestCase):
 
     def test_07_tamper_detection_and_security(self):
         """Verify that corrupted audio or random noise raises an error."""
-        noise = np.random.uniform(-0.1, 0.1, 22050 * 2).astype(np.float32)
+        noise = np.random.uniform(-0.1, 0.1, 44100 * 2).astype(np.float32)
         noise_file = "corrupted_temp.wav"
-        sf.write(noise_file, noise, 22050, subtype="PCM_24")
+        sf.write(noise_file, noise, 44100, subtype="PCM_24")
 
         try:
             with self.assertRaises(ValueError):

@@ -21,7 +21,7 @@ class SyntheticAudioDataset(Dataset):
     Dataset generating multi-timbral harmonic chord audio segments
     for training and calibrating VQ-VAE-2 codebooks.
     """
-    def __init__(self, num_samples=200, length_samples=16384, sr=22050):
+    def __init__(self, num_samples=200, length_samples=16384, sr=44100):
         self.num_samples = num_samples
         self.length_samples = length_samples
         self.sr = sr

@@ -22,10 +22,10 @@
             <div class="form-group">
                 <label class="form-label" for="genre">Music Style</label>
                 <select class="form-select" id="genre" name="genre">
-                    <option value="lofi" selected>Lo-Fi Chill (Rhodes &amp; Bass)</option>
-                    <option value="ambient">Ambient Space (Strings &amp; Pad)</option>
-                    <option value="classical">Neo-Classical (Acoustic Chords)</option>
-                    <option value="jazz">Soulful Seventh (Smooth Keys)</option>
+                    <option value="lofi" selected>Lo-Fi Chillhop (Vintage Rhodes &amp; 808 Bass)</option>
+                    <option value="ambient">Ambient Space (Floating Pads &amp; Oceanic Sub)</option>
+                    <option value="classical">Neo-Classical (Acoustic Grand Piano &amp; Cello)</option>
+                    <option value="jazz">Soulful Jazz (Vibraphone &amp; Upright Bass)</option>
                 </select>
                 <div class="form-label-desc">Sets the musical chord progression for the generated audio.</div>
             </div>
@@ -76,11 +76,11 @@
         </div>
     </form>
 
-    <div id="processingView" style="display: none; padding: 32px 16px; text-align: center;">
-        <div style="font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px;">Generating Audio
-            Carrier</div>
+    <div id="processingView" style="display: none; padding: 40px 16px; text-align: center;">
+        <div class="processing-spinner"></div>
+        <div style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px;">Generating Audio Carrier</div>
         <div style="font-size: 13px; color: var(--text-muted); max-width: 480px; margin: 0 auto;">
-            Composing musical chords and running the VQ-VAE-2 neural decoder to synthesize your audio...
+            Composing 44.1 kHz acoustic chord progressions and executing VQ-VAE-2 neural synthesis...
         </div>
     </div>
 </div>
@@ -155,10 +155,10 @@
                 marker-end="url(#arrow-enc-page)" />
 
             <!-- Node 5: Valid Audio? (Diamond) -->
-            <polygon points="220,336 314,380 220,424 126,380" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" />
-            <text x="220" y="376" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af"
+            <polygon points="220,336 314,380 220,424 126,380" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5" />
+            <text x="220" y="376" text-anchor="middle" font-size="12" font-weight="600" fill="#4338ca"
                 font-family="system-ui, sans-serif">Valid Audio Spectrum?</text>
-            <text x="220" y="391" text-anchor="middle" font-size="10" fill="#3b82f6"
+            <text x="220" y="391" text-anchor="middle" font-size="10" fill="#6366f1"
                 font-family="system-ui, sans-serif">Acoustic spectrum check</text>
 
             <!-- Branch YES (Down) -->

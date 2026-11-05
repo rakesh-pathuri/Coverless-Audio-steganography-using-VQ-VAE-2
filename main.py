@@ -30,6 +30,7 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-change-me")
 app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY", "dev-secret-change-me")
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
@@ -101,7 +102,7 @@ def encrypt():
         message = request.form.get("message", "").strip()
         instrument = request.form.get("instrument", "pad")
         timbre_mode = request.form.get("timbre_mode", "single")
-        genre = request.form.get("genre", "pop")
+        genre = request.form.get("genre", "lofi")
         output_format = request.form.get("output_format", "wav").lower()
         seed_raw = request.form.get("seed", "").strip()
         duration_raw = request.form.get("duration", "16").strip()

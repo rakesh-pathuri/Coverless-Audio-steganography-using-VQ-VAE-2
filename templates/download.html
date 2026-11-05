@@ -2,6 +2,196 @@
 
 {% block title %}Audio Ready · Coverless Audio Steganography{% endblock %}
 
+{% block head %}
+<style>
+/* ==========================================================================
+   Minimal Wave Audio Player (Matches Institutional Clean Theme)
+   ========================================================================== */
+.minimal-audio-player {
+    background: #f8fafc;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+}
+
+.player-main-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.btn-player-play {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--btn-primary-bg);
+    border: none !important;
+    outline: none !important;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    padding: 0;
+}
+
+.btn-player-play:hover {
+    transform: scale(1.06);
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+}
+
+.btn-player-play:active {
+    transform: scale(0.96);
+}
+
+.wave-visualizer-container {
+    flex: 1;
+    height: 52px;
+    background: #ffffff;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+}
+
+.wave-visualizer-container:hover {
+    border-color: var(--border-hover);
+}
+
+#waveCanvas {
+    width: 100%;
+    height: 52px;
+    display: block;
+}
+
+.wave-cursor-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: #6366f1;
+    pointer-events: none;
+    display: none;
+    z-index: 5;
+}
+
+.wave-time-tooltip {
+    position: absolute;
+    top: 4px;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 4px;
+    pointer-events: none;
+    display: none;
+    z-index: 6;
+}
+
+.player-time-readout {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+}
+
+.player-time-readout .sep {
+    color: var(--text-muted);
+    margin: 0 3px;
+}
+
+.player-vol-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.btn-vol-mute {
+    background: transparent !important;
+    border: none !important;
+    color: var(--text-muted) !important;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease;
+    outline: none !important;
+}
+
+.btn-vol-mute:hover {
+    color: var(--text-primary) !important;
+}
+
+.vol-range-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 76px;
+    height: 4px;
+    border-radius: 2px;
+    background: #e2e8f0;
+    outline: none;
+    cursor: pointer;
+    margin: 0;
+}
+
+.vol-range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #6366f1;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.vol-range-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+.vol-range-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #6366f1;
+    cursor: pointer;
+    border: none;
+}
+
+@media (max-width: 680px) {
+    .player-main-row {
+        flex-wrap: wrap;
+    }
+    .wave-visualizer-container {
+        order: 2;
+        width: 100%;
+        flex: auto;
+    }
+    .player-time-readout {
+        order: 3;
+    }
+    .player-vol-wrap {
+        order: 4;
+        margin-left: auto;
+    }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="page-header">
     <h1 class="page-title">Audio Generated Successfully</h1>
@@ -15,15 +205,55 @@
             <div class="card-subtitle">File: {{ filename }}</div>
         </div>
         <div class="header-meta-text">
-            Encoded using VQVAE2
+            Encoded using VQ-VAE-2
         </div>
     </div>
 
-    <div class="audio-player-wrapper">
-        <audio controls autoplay>
-            <source src="{{ url_for('stream', filename=filename) }}" type="audio/wav">
-            Your browser does not support the audio element.
-        </audio>
+    <!-- Minimal Integrated Wave Player -->
+    <div class="minimal-audio-player">
+        <audio id="nativeAudio" preload="auto" src="{{ url_for('stream', filename=filename) }}"></audio>
+
+        <div class="player-main-row">
+            <button type="button" class="btn-player-play" id="wavePlayBtn" aria-label="Play or pause audio">
+                <svg id="iconPlay" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-left: 2px;">
+                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <svg id="iconPause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                    <rect x="6" y="4" width="4" height="16" rx="1.5"></rect>
+                    <rect x="14" y="4" width="4" height="16" rx="1.5"></rect>
+                </svg>
+            </button>
+
+            <!-- Waveform Canvas -->
+            <div class="wave-visualizer-container" id="waveVisualizerWrap">
+                <canvas id="waveCanvas" height="52"></canvas>
+                <div class="wave-cursor-line" id="waveHoverLine"></div>
+                <div class="wave-time-tooltip" id="waveHoverTime">00:00</div>
+            </div>
+
+            <!-- Time Readout -->
+            <div class="player-time-readout">
+                <span id="currentTimeDisplay">00:00</span>
+                <span class="sep">/</span>
+                <span id="durationDisplay">00:16</span>
+            </div>
+
+            <!-- Volume Control -->
+            <div class="player-vol-wrap">
+                <button type="button" class="btn-vol-mute" id="volBtn" title="Toggle mute" aria-label="Toggle mute">
+                    <svg id="volIconHigh" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    <svg id="volIconMuted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                </button>
+                <input type="range" class="vol-range-slider" id="volSlider" min="0" max="1" step="0.02" value="0.9" aria-label="Volume">
+            </div>
+        </div>
     </div>
 
     <div class="btn-group">
@@ -52,11 +282,11 @@
         </div>
         <div class="metric-card">
             <div class="metric-label">Audio Sample Rate</div>
-            <div class="metric-value">22,050 Hz</div>
+            <div class="metric-value">44,100 Hz</div>
         </div>
         <div class="metric-card">
             <div class="metric-label">Random Seed</div>
-            <div class="metric-value">{{ seed or 'Random' }}</div>
+            <div class="metric-value">{{ seed or 'Auto' }}</div>
         </div>
         <div class="metric-card">
             <div class="metric-label">Integrity Status</div>
@@ -64,4 +294,251 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const audio = document.getElementById('nativeAudio');
+    const playBtn = document.getElementById('wavePlayBtn');
+    const iconPlay = document.getElementById('iconPlay');
+    const iconPause = document.getElementById('iconPause');
+    const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+    const durationDisplay = document.getElementById('durationDisplay');
+    const volBtn = document.getElementById('volBtn');
+    const volIconHigh = document.getElementById('volIconHigh');
+    const volIconMuted = document.getElementById('volIconMuted');
+    const volSlider = document.getElementById('volSlider');
+    const canvasWrap = document.getElementById('waveVisualizerWrap');
+    const canvas = document.getElementById('waveCanvas');
+    const hoverLine = document.getElementById('waveHoverLine');
+    const hoverTime = document.getElementById('waveHoverTime');
+    const ctx = canvas.getContext('2d');
+
+    let totalDuration = 0;
+    let peaks = [];
+    const NUM_BARS = 80;
+    let isDragging = false;
+    let lastVolume = 0.9;
+
+    function formatTime(sec) {
+        if (!sec || isNaN(sec) || !isFinite(sec)) return '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+    }
+
+    function generateFallbackPeaks(count) {
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+            const t = i / count;
+            const attack = Math.min(1.0, (i + 1) / 6);
+            const val = 0.38 + 0.32 * Math.sin(t * Math.PI * 4.6) * Math.cos(t * Math.PI * 2.1)
+                        + 0.16 * Math.sin(t * Math.PI * 12.0 + 0.5);
+            arr.push(Math.max(0.12, Math.min(0.92, Math.abs(val) * attack)));
+        }
+        return arr;
+    }
+    peaks = generateFallbackPeaks(NUM_BARS);
+
+    function loadTrueWaveform() {
+        if (!window.AudioContext && !window.webkitAudioContext) return;
+        fetch(audio.src)
+            .then(res => res.arrayBuffer())
+            .then(buf => {
+                const actx = new (window.AudioContext || window.webkitAudioContext)();
+                return actx.decodeAudioData(buf);
+            })
+            .then(decoded => {
+                const raw = decoded.getChannelData(0);
+                const step = Math.floor(raw.length / NUM_BARS);
+                const extracted = [];
+                for (let i = 0; i < NUM_BARS; i++) {
+                    let max = 0;
+                    const start = i * step;
+                    const end = Math.min(start + step, raw.length);
+                    for (let j = start; j < end; j += 4) {
+                        const v = Math.abs(raw[j]);
+                        if (v > max) max = v;
+                    }
+                    extracted.push(Math.max(0.1, Math.min(0.95, max * 1.3)));
+                }
+                peaks = extracted;
+                draw();
+            })
+            .catch(() => {});
+    }
+
+    function setupCanvasDpi() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvasWrap.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = 52 * dpr;
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = '52px';
+        ctx.resetTransform?.();
+        ctx.scale(dpr, dpr);
+    }
+
+    function draw() {
+        const rect = canvasWrap.getBoundingClientRect();
+        const width = rect.width;
+        const height = 52;
+        if (width <= 0) return;
+
+        ctx.clearRect(0, 0, width, height);
+
+        const progress = totalDuration > 0 ? (audio.currentTime / totalDuration) : 0;
+        const barGap = 3;
+        const barWidth = Math.max(2, (width - (peaks.length - 1) * barGap) / peaks.length);
+        const radius = barWidth / 2;
+
+        for (let i = 0; i < peaks.length; i++) {
+            const x = i * (barWidth + barGap);
+            const barHeight = Math.max(6, peaks[i] * (height - 14));
+            const y = (height - barHeight) / 2;
+            const barProgress = (i + 0.5) / peaks.length;
+
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(x, y, barWidth, barHeight, radius);
+            } else {
+                ctx.rect(x, y, barWidth, barHeight);
+            }
+
+            if (barProgress <= progress) {
+                const grad = ctx.createLinearGradient(0, y, 0, y + barHeight);
+                grad.addColorStop(0, '#06b6d4');
+                grad.addColorStop(1, '#6366f1');
+                ctx.fillStyle = grad;
+            } else {
+                ctx.fillStyle = '#cbd5e1';
+            }
+            ctx.fill();
+        }
+    }
+
+    function seekFromEvent(e) {
+        const rect = canvasWrap.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        if (totalDuration > 0) {
+            audio.currentTime = pct * totalDuration;
+            currentTimeDisplay.textContent = formatTime(audio.currentTime);
+            draw();
+        }
+    }
+
+    audio.addEventListener('loadedmetadata', function() {
+        totalDuration = audio.duration;
+        durationDisplay.textContent = formatTime(totalDuration);
+        setupCanvasDpi();
+        draw();
+        loadTrueWaveform();
+    });
+
+    audio.addEventListener('timeupdate', function() {
+        currentTimeDisplay.textContent = formatTime(audio.currentTime);
+        draw();
+    });
+
+    audio.addEventListener('play', function() {
+        iconPlay.style.display = 'none';
+        iconPause.style.display = 'block';
+    });
+
+    audio.addEventListener('pause', function() {
+        iconPlay.style.display = 'block';
+        iconPause.style.display = 'none';
+    });
+
+    audio.addEventListener('ended', function() {
+        iconPlay.style.display = 'block';
+        iconPause.style.display = 'none';
+        audio.currentTime = 0;
+        draw();
+    });
+
+    playBtn.addEventListener('click', function() {
+        if (audio.paused) {
+            audio.play().catch(() => {});
+        } else {
+            audio.pause();
+        }
+    });
+
+    canvasWrap.addEventListener('mousemove', function(e) {
+        const rect = canvasWrap.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const pct = Math.max(0, Math.min(1, x / rect.width));
+        hoverLine.style.display = 'block';
+        hoverLine.style.left = x + 'px';
+        hoverTime.style.display = 'block';
+        hoverTime.style.left = Math.min(rect.width - 28, Math.max(28, x)) + 'px';
+        hoverTime.textContent = formatTime(pct * (totalDuration || 16));
+    });
+
+    canvasWrap.addEventListener('mouseleave', function() {
+        hoverLine.style.display = 'none';
+        hoverTime.style.display = 'none';
+    });
+
+    canvasWrap.addEventListener('mousedown', function(e) {
+        isDragging = true;
+        seekFromEvent(e);
+    });
+
+    window.addEventListener('mousemove', function(e) {
+        if (isDragging) seekFromEvent(e);
+    });
+
+    window.addEventListener('mouseup', function() {
+        isDragging = false;
+    });
+
+    canvasWrap.addEventListener('touchstart', function(e) {
+        seekFromEvent(e);
+    }, { passive: true });
+
+    volSlider.addEventListener('input', function() {
+        audio.volume = parseFloat(this.value);
+        if (audio.volume === 0) {
+            volIconHigh.style.display = 'none';
+            volIconMuted.style.display = 'block';
+        } else {
+            volIconHigh.style.display = 'block';
+            volIconMuted.style.display = 'none';
+            lastVolume = audio.volume;
+        }
+    });
+
+    volBtn.addEventListener('click', function() {
+        if (audio.volume > 0) {
+            lastVolume = audio.volume;
+            audio.volume = 0;
+            volSlider.value = 0;
+            volIconHigh.style.display = 'none';
+            volIconMuted.style.display = 'block';
+        } else {
+            audio.volume = lastVolume || 0.9;
+            volSlider.value = audio.volume;
+            volIconHigh.style.display = 'block';
+            volIconMuted.style.display = 'none';
+        }
+    });
+
+    window.addEventListener('resize', function() {
+        setupCanvasDpi();
+        draw();
+    });
+
+    setupCanvasDpi();
+    draw();
+    if (audio.readyState >= 1) {
+        totalDuration = audio.duration;
+        durationDisplay.textContent = formatTime(totalDuration);
+        loadTrueWaveform();
+    }
+})();
+</script>
 {% endblock %}
