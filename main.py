@@ -128,6 +128,10 @@ def encrypt():
         except ValueError:
             duration = 16.0
 
+        passphrase = request.form.get("passphrase", "").strip()
+        if not passphrase:
+            passphrase = "operator-secret-2026"
+
         try:
             stego = ImprovedAudioSteganography()
 
@@ -137,6 +141,7 @@ def encrypt():
             stego.embed_message(
                 message,
                 output_file=output_path,
+                passphrase=passphrase,
                 instrument=instrument,
                 timbre_mode=timbre_mode,
                 genre=genre,
@@ -179,13 +184,17 @@ def decrypt():
             flash("Only WAV, MP3, FLAC, and OGG files are supported.", "error")
             return redirect(url_for("decrypt"))
 
+        passphrase = request.form.get("passphrase", "").strip()
+        if not passphrase:
+            passphrase = "operator-secret-2026"
+
         filename = secure_filename(file.filename)
         file_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
         file.save(file_path)
 
         try:
             stego = ImprovedAudioSteganography()
-            extracted_message = stego.extract_message(file_path)
+            extracted_message = stego.extract_message(file_path, passphrase=passphrase)
 
 
 

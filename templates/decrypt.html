@@ -16,6 +16,13 @@
             <div class="form-label-desc">Supported formats: WAV, FLAC, OGG, MP3, and AIFF.</div>
         </div>
 
+        <div class="form-group">
+            <label class="form-label" for="passphrase">Security Passphrase (Optional AES-256-GCM Key)</label>
+            <input class="form-input" type="password" id="passphrase" name="passphrase"
+                placeholder="Enter secret passphrase used during encoding (or leave blank if default was used)">
+            <div class="form-label-desc">Required if a custom security key was used to encrypt the carrier.</div>
+        </div>
+
         <div class="btn-group">
             <button class="btn btn-primary" type="submit" id="submitBtn">Extract Message</button>
             <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>

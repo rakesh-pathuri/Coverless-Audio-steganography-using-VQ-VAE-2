@@ -39,6 +39,13 @@
             </div>
         </div>
 
+        <div class="form-group">
+            <label class="form-label" for="passphrase">Security Passphrase (Optional AES-256-GCM Key)</label>
+            <input class="form-input" type="password" id="passphrase" name="passphrase"
+                placeholder="Enter custom secret passphrase (or leave empty for default)">
+            <div class="form-label-desc">Protects payload with AES-256-GCM encryption. The recipient must enter this key to decrypt.</div>
+        </div>
+
         <div class="form-row-2">
             <div class="form-group">
                 <label class="form-label" for="duration">Audio Duration</label>
