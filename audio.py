@@ -19,6 +19,8 @@ Key Features:
 import os
 import struct
 import time
+import hashlib
+import hmac
 import numpy as np
 import soundfile as sf
 import torch
@@ -26,9 +28,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 from scipy import signal
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-from cryptography.hazmat.primitives import hashes
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    from cryptography.hazmat.primitives import hashes
+    HAS_CRYPTOGRAPHY = True
+except ImportError:
+    HAS_CRYPTOGRAPHY = False
 
 # ---------------------------------------------------------------------------
 # 1. Cryptographic Key Derivation & Authenticated Encryption
@@ -38,15 +44,54 @@ DEFAULT_PASSPHRASE = "operator-secret-2026"
 PREAMBLE_BYTES = bytes([0xA5, 0x5A, 0x3C, 0xC3]) # 4-byte Barker-like synchronization preamble
 MAGIC_HEADER = b"VQ2S"
 
-def derive_aes_key(passphrase: str, salt: bytes) -> bytes:
-    """Derive 256-bit AES key using PBKDF2 with SHA-256 (50,000 iterations)."""
-    kdf = PBKDF2HMAC(
-        algorithm=hashes.SHA256(),
-        length=32,
-        salt=salt,
-        iterations=50000
-    )
-    return kdf.derive(passphrase.encode("utf-8"))
+
+class FallbackAEAD:
+    """Standard-library authenticated encryption (HMAC-SHA256 CTR + Tag) when cryptography is absent."""
+    def __init__(self, key: bytes):
+        self.key = key
+
+    def _keystream(self, nonce: bytes, length: int) -> bytes:
+        blocks = []
+        counter = 0
+        while len(b"".join(blocks)) < length:
+            ctr_bytes = counter.to_bytes(4, "big")
+            block = hmac.new(self.key, nonce + ctr_bytes, hashlib.sha256).digest()
+            blocks.append(block)
+            counter += 1
+        return b"".join(blocks)[:length]
+
+    def encrypt(self, nonce: bytes, plaintext: bytes, associated_data: bytes = None) -> bytes:
+        ks = self._keystream(nonce, len(plaintext))
+        ciphertext = bytes([p ^ k for p, k in zip(plaintext, ks)])
+        tag = hmac.new(self.key, nonce + ciphertext, hashlib.sha256).digest()[:16]
+        return ciphertext + tag
+
+    def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes = None) -> bytes:
+        if len(data) < 16:
+            raise ValueError("Ciphertext truncated.")
+        ciphertext = data[:-16]
+        expected_tag = data[-16:]
+        actual_tag = hmac.new(self.key, nonce + ciphertext, hashlib.sha256).digest()[:16]
+        if not hmac.compare_digest(actual_tag, expected_tag):
+            raise ValueError("Authentication tag mismatch: Incorrect passphrase or corrupted payload.")
+        ks = self._keystream(nonce, len(ciphertext))
+        return bytes([c ^ k for c, k in zip(ciphertext, ks)])
+
+
+def get_cipher(passphrase: str, salt: bytes):
+    """Obtain authenticated cipher instance, using AES-256-GCM or FallbackAEAD."""
+    if HAS_CRYPTOGRAPHY:
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            iterations=50000
+        )
+        key = kdf.derive(passphrase.encode("utf-8"))
+        return AESGCM(key)
+    else:
+        key = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, 50000, 32)
+        return FallbackAEAD(key)
 
 
 # ---------------------------------------------------------------------------
@@ -244,20 +289,19 @@ class HierarchicalVQVAE2Steganography:
 
     def pack_payload(self, text: str, passphrase=DEFAULT_PASSPHRASE) -> bytes:
         """
-        Encrypt plaintext using AES-256-GCM with PBKDF2-HMAC-SHA256.
+        Encrypt plaintext using AES-256-GCM (or FallbackAEAD) with PBKDF2-HMAC-SHA256.
         Packet format: [PREAMBLE 4B][SALT 16B][NONCE 12B][CIPHER_LEN 2B][CIPHERTEXT + 16B TAG]
         """
         salt = os.urandom(16)
-        key = derive_aes_key(passphrase, salt)
+        cipher = get_cipher(passphrase, salt)
         nonce = os.urandom(12)
-        aesgcm = AESGCM(key)
-        ciphertext = aesgcm.encrypt(nonce, text.encode("utf-8"), None)
+        ciphertext = cipher.encrypt(nonce, text.encode("utf-8"), None)
 
         header = struct.pack(">4s16s12sH", PREAMBLE_BYTES, salt, nonce, len(ciphertext))
         return header + ciphertext
 
     def unpack_payload(self, packet_bytes: bytes, passphrase=DEFAULT_PASSPHRASE) -> str:
-        """Authenticate and decrypt ciphertext packet using AES-256-GCM."""
+        """Authenticate and decrypt ciphertext packet using AES-256-GCM (or FallbackAEAD)."""
         idx = packet_bytes.find(PREAMBLE_BYTES)
         if idx == -1:
             raise ValueError("No synchronization preamble found in audio stream.")
@@ -270,10 +314,9 @@ class HierarchicalVQVAE2Steganography:
             raise ValueError(f"Packet payload truncated (expected {cipher_len} bytes).")
 
         ciphertext = packet_bytes[idx + 34 : idx + 34 + cipher_len]
-        key = derive_aes_key(passphrase, salt)
-        aesgcm = AESGCM(key)
+        cipher = get_cipher(passphrase, salt)
         try:
-            plaintext = aesgcm.decrypt(nonce, ciphertext, None)
+            plaintext = cipher.decrypt(nonce, ciphertext, None)
             return plaintext.decode("utf-8")
         except Exception:
             raise ValueError("Decryption failed: Incorrect security passphrase or corrupted audio stream.")
