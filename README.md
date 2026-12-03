@@ -139,13 +139,17 @@ Rather than treating steganography as an additive modem or noise layer injected 
 
 ## Key Features
 
-- **True Coverless Architecture**: The entire audio carrier is synthesized from scratch from the message. No pre-existing cover file is ever modified.
-- **Dynamic Musical Generation (No Hardcoded Chords)**: Each unique message generates a completely different musical chord progression and tune.
-- **Rich 4-Voice Polyphonic Arrangement**: Blends sub-bass ($C_2$ to $D\#_3$), Rhodes electric piano ($E_3$ to $G_4$), ambient strings ($G\#_4$ to $B_5$), and crystal chime bells ($C_6$ to $D\#_7$).
-- **Cryptographic Security**: AES-256-GCM authenticated encryption paired with PBKDF2-HMAC-SHA256 key derivation.
-- **Universal Container Support**: Encodes and decodes across WAV (24-bit PCM), FLAC, OGG, and MP3.
-- **Channel Robustness**: Withstands temporal trimming (up to 1,000 samples) and severe additive white noise (down to 15–20 dB SNR).
-- **Measured Bit Error Rate (BER)**: Dynamically calculates and reports measured bit error rates against ground-truth bits.
+**True Coverless Architecture:** The entire audio carrier is synthesized from scratch based on the secret message. No pre-existing cover audio file is used or modified.
+**Dynamic Musical Generation (No Hardcoded Chords):** Each unique message generates a distinct musical composition, including a dynamically generated chord progression and melody.
+**Rich 4-Voice Polyphonic Arrangement:** Combines four independent instrumental layers to create a rich, multi-layered audio carrier:
+  - **Sub-bass:** C2 to D♯3
+  - **Rhodes Electric Piano:** E3 to G4
+  - **Ambient Strings:** G♯4 to B5
+  - **Crystal Chime Bells:** C6 to D♯7
+**Cryptographic Security:** Uses AES-256-GCM authenticated encryption with PBKDF2-HMAC-SHA256 key derivation for secure message protection.
+**Universal Audio Format Support:** Supports encoding and decoding across WAV (24-bit PCM), FLAC, OGG, and MP3 audio formats.
+**Channel Robustness:** Designed to withstand temporal trimming of up to 1,000 samples and additive white Gaussian noise (AWGN) at signal-to-noise ratios (SNR) as low as 15–20 dB.
+**Measured Bit Error Rate (BER):** Dynamically calculates and reports the measured bit error rate by comparing recovered bits against the original ground-truth bit sequence.
 
 ---
 
